@@ -5,6 +5,8 @@ public class RideBookingSystem {
     //1. lists having data
     private List<Ride> rideList = new ArrayList<>();
     private List<User> userList = new ArrayList<>();
+   //used in Booking.java
+    public List<Booking> allBookings = new ArrayList<>();
 
     // 2. Register a new user
     public void registerUser(User user) {
@@ -47,14 +49,65 @@ public class RideBookingSystem {
     }
 
     // 6. Book a ride
-    public boolean bookRide(Ride ride, int seatsToBook) {
-        if (ride.available_seats >= seatsToBook) {
-            ride.available_seats -= seatsToBook;
-            System.out.println("Booking successful! Seats remaining: " + ride.available_seats);
-            return true;
+    public void bookRide(Ride ride, User passenger, int seats) {
+        if (ride.getAvailableSeats() >= seats) {
+            ride.setAvailableSeats(ride.getAvailableSeats() - seats);
+            Booking newBooking = new Booking(ride, passenger, seats);
+            allBookings.add(newBooking);
+            // Optional: Add to ride's passenger list if you kept it
+            System.out.println("Booking Confirmed! ID: " + newBooking.getBookingId());
         } else {
-            System.out.println("Booking failed. Not enough seats.");
-            return false;
+            System.out.println("Booking Failed: Not enough seats.");
         }
+    }
+
+    // --- FEATURE: UPDATE USER ---
+    public void updateUser(User user, String newName, String newEmail, long newMobile) {
+        user.setName(newName);
+        user.setEmail(newEmail);
+        user.setMobile(newMobile);
+        System.out.println("Profile updated successfully!");
+    }
+
+    // --- FEATURE: DELETE ACCOUNT ---
+    public void deleteAccount(User user) {
+        // 1. Cancel all bookings made BY this user
+        for (Booking b : allBookings) {
+            if (b.getPassenger().equals(user)) {
+                b.setStatus("CANCELLED");
+                // Return seats to the ride
+                b.getRide().setAvailableSeats(b.getRide().getAvailableSeats() + b.getSeatsBooked());
+            }
+        }
+
+        // 2. Remove all rides created BY this user
+        // We use removeIf (Java 8+) for safe removal while iterating
+        rideList.removeIf(ride -> ride.getCreatedBy().equals(user));
+
+        // 3. Remove the user
+        userList.remove(user);
+        System.out.println("Account and associated data deleted.");
+    }
+
+    // --- FEATURE: UPDATE RIDE ---
+    public void updateRide(Ride ride, String newSource, String newDest, double newFare) {
+        ride.setSource(newSource);
+        ride.setDestination(newDest);
+        ride.setFare(newFare);
+        System.out.println("Ride details updated.");
+    }
+
+    // --- FEATURE: CANCEL RIDE (By Driver) ---
+    public void cancelRide(Ride ride) {
+        // 1. Notify/Cancel all bookings for this ride
+        for (Booking b : allBookings) {
+            if (b.getRide().equals(ride)) {
+                b.setStatus("CANCELLED_BY_DRIVER");
+                System.out.println("Booking " + b.getBookingId() + " was cancelled as the ride was removed.");
+            }
+        }
+        // 2. Remove ride from system
+        rideList.remove(ride);
+        System.out.println("Ride has been cancelled and removed.");
     }
 }

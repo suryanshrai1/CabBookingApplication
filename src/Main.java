@@ -1,4 +1,5 @@
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Scanner;
 
 public class Main {
@@ -14,16 +15,17 @@ public class Main {
             }
             System.out.println("1. Register User");
             System.out.println("2. Login");
-            System.out.println("3. Create Ride");
-            System.out.println("4. View All Rides");
-            System.out.println("5. Search Ride");
-            System.out.println("6. Book Ride");
-            System.out.println("7. Logout");
-            System.out.println("8. Exit");
+            System.out.println("3. Create Ride (Driver)");
+            System.out.println("4. View/Search Rides");
+            System.out.println("5. Book Ride (Passenger)");
+            System.out.println("6. Update My Profile");
+            System.out.println("7. Delete My Account");
+            System.out.println("8. Manage My Rides (Driver: Update/Cancel)");
+            System.out.println("9. Logout");
             System.out.print("Enter choice: ");
 
             int choice = sc.nextInt();
-            sc.nextLine(); // Consume newline left-over
+            sc.nextLine();// Consume newline left-over
 
             switch (choice) {
                 case 1: // Register
@@ -92,41 +94,76 @@ public class Main {
                     else found.forEach(System.out::println);
                     break;
 
-                case 6: // Book Ride
-                    if (currentUser == null) {
-                        System.out.println("Please login first.");
-                        break;
-                    }
-                    // Simple flow: show all rides, ask user to pick an index
-                    List<Ride> rides = system.getRideList();
-                    if (rides.isEmpty()) {
-                        System.out.println("No rides available to book.");
-                        break;
-                    }
-                    for (int i = 0; i < rides.size(); i++) {
-                        System.out.println((i + 1) + ". " + rides.get(i));
-                    }
-                    System.out.print("Select ride number to book: ");
-                    int rideIndex = sc.nextInt() - 1;
+                case 6:
+                    if(currentUser == null) { System.out.println("Login first."); break; }
+                    System.out.print("New Name: ");
+                    String nName = sc.nextLine();
+                    System.out.print("New Email: ");
+                    String nEmail = sc.nextLine();
+                    System.out.print("New Mobile: ");
+                    long nMob = sc.nextLong();
+                    system.updateUser(currentUser, nName, nEmail, nMob);
+                    break;
 
-                    if (rideIndex >= 0 && rideIndex < rides.size()) {
-                        System.out.print("Enter number of seats: ");
-                        int seatsToBook = sc.nextInt();
-                        system.bookRide(rides.get(rideIndex), seatsToBook);
-                    } else {
-                        System.out.println("Invalid ride selection.");
+                // NEW CASE 7: Delete Account
+                case 7:
+                    if(currentUser == null) { System.out.println("Login first."); break; }
+                    System.out.print("Are you sure? (yes/no): ");
+                    String confirm = sc.nextLine();
+                    if(confirm.equalsIgnoreCase("yes")) {
+                        system.deleteAccount(currentUser);
+                        currentUser = null; // Log them out
                     }
                     break;
 
-                case 7: // Logout
+                // NEW CASE 8: Manage My Rides (Update/Cancel)
+                case 8:
+                    if(currentUser == null) { System.out.println("Login first."); break; }
+
+                    // Find rides created by this user
+                    List<Ride> myRides = new ArrayList<>();
+                    for(Ride r : system.getRideList()) {
+                        if(r.getCreatedBy().equals(currentUser)) {
+                            myRides.add(r);
+                        }
+                    }
+
+                    if(myRides.isEmpty()) {
+                        System.out.println("You have no active rides.");
+                    } else {
+                        // Display User's Rides
+                        for(int i=0; i<myRides.size(); i++) {
+                            System.out.println((i+1) + ". " + myRides.get(i).getSource() + " to " + myRides.get(i).getDestination());
+                        }
+
+                        System.out.println("Enter Ride Number to manage (0 to go back):");
+                        int rIdx = sc.nextInt() - 1;
+                        sc.nextLine(); // consume newline
+
+                        if(rIdx >= 0 && rIdx < myRides.size()) {
+                            Ride selectedRide = myRides.get(rIdx);
+                            System.out.println("Type 'u' to Update or 'c' to Cancel this ride:");
+                            String action = sc.nextLine();
+
+                            if(action.equalsIgnoreCase("c")) {
+                                system.cancelRide(selectedRide);
+                            } else if (action.equalsIgnoreCase("u")) {
+                                System.out.print("New Source: ");
+                                String ns = sc.nextLine();
+                                System.out.print("New Destination: ");
+                                String nd = sc.nextLine();
+                                System.out.print("New Fare: ");
+                                double nf = sc.nextDouble();
+                                system.updateRide(selectedRide, ns, nd, nf);
+                            }
+                        }
+                    }
+                    break;
+
+                case 9:
                     currentUser = null;
                     System.out.println("Logged out.");
                     break;
-
-                case 8: // Exit
-                    System.out.println("Exiting...");
-                    return;
-
                 default:
                     System.out.println("Invalid choice");
             }
